@@ -308,7 +308,7 @@ jobs:
           fi
           tar -xOf /tmp/boot-nested.tar.gz "${config_name}" > /tmp/kernel-config-check
           test -s /tmp/kernel-config-check
-          grep -E '^CONFIG_RTC_DRV_DS1307=(m|y)$' /tmp/kernel-config-check
+          grep -E '^CONFIG_RTC_DRV_RV3028=(m|y)$' /tmp/kernel-config-check
           grep -E '^CONFIG_SERIAL_MESON=y$' /tmp/kernel-config-check
           grep -E '^CONFIG_I2C_CHARDEV=y$' /tmp/kernel-config-check
           grep -E '^CONFIG_I2C_MESON=y$' /tmp/kernel-config-check
@@ -365,7 +365,7 @@ jobs:
               cat /tmp/cm311-dtc.log
               exit 1
             }
-            grep -E 'maxim,ds3231|ds3231' /tmp/cm311-e900v22c.dts
+            grep -E 'microcrystal,rv3028|rv3028' /tmp/cm311-e900v22c.dts
             grep -E 'uart_b|uart-b' /tmp/cm311-e900v22c.dts
             grep -E 'uart_ao_b|uart-ao-b' /tmp/cm311-e900v22c.dts
             grep -E 'pwm_c|pwm-c' /tmp/cm311-e900v22c.dts
@@ -378,7 +378,7 @@ jobs:
               in_sd && /status = "disabled"/ { disabled=1 }
               in_sd && /^[[:space:]]*\};/ {
                 if (!disabled) {
-                  print "error: CM311 sd_emmc_b/mmc@ffe05000 is not disabled; GPIOC_5/GPIOC_6 must stay free for DS3231 I2C."
+                  print "error: CM311 sd_emmc_b/mmc@ffe05000 is not disabled; GPIOC_5/GPIOC_6 must stay free for RV-3028-C7 I2C."
                   exit 1
                 }
                 in_sd=0
@@ -396,14 +396,14 @@ jobs:
               }
             ' /tmp/cm311-e900v22c.dts
           else
-            strings /tmp/cm311-e900v22c.dtb | grep -E 'maxim,ds3231|ds3231'
+            strings /tmp/cm311-e900v22c.dtb | grep -E 'microcrystal,rv3028|rv3028'
             strings /tmp/cm311-e900v22c.dtb | grep -E 'uart_b|uart-b'
             strings /tmp/cm311-e900v22c.dtb | grep -E 'uart_ao_b|uart-ao-b'
             strings /tmp/cm311-e900v22c.dtb | grep -E 'pwm_c|pwm-c'
             strings /tmp/cm311-e900v22c.dtb | grep -E 'ramoops'
           fi
 
-          if grep -q '^CONFIG_RTC_DRV_DS1307=m$' /tmp/kernel-config-check; then
+          if grep -q '^CONFIG_RTC_DRV_RV3028=m$' /tmp/kernel-config-check; then
             modules_member="$(tar -tf "${main_tar}" | grep -E '(^|/|\.\/)modules-[0-9]+\.[0-9]+\.[0-9]+.*\.tar\.gz$' | head -n 1)"
             if [ -z "${modules_member}" ]; then
               echo "Could not locate modules-*.tar.gz inside ${main_tar}"
@@ -411,7 +411,7 @@ jobs:
               exit 1
             fi
             tar -xOf "${main_tar}" "${modules_member}" > /tmp/modules-nested.tar.gz
-            tar -tf /tmp/modules-nested.tar.gz | grep -E 'rtc-ds1307\.ko'
+            tar -tf /tmp/modules-nested.tar.gz | grep -E 'rtc-rv3028\.ko'
           fi
 
           rm -f /tmp/boot-nested.tar.gz /tmp/dtb-nested.tar.gz /tmp/modules-nested.tar.gz /tmp/kernel-config-check /tmp/cm311-e900v22c.dtb /tmp/cm311-e900v22c.dts
@@ -486,7 +486,7 @@ jobs:
           cm311_overlays_json='[]'
           cm311_dtb=''
           if [ "${{ steps.kernel_profile.outputs.profile }}" = "cm311" ]; then
-            cm311_overlays_json='["UART_EE_B","UART_AO_B","I2C_EE_M0_DS3231","PWM_C"]'
+            cm311_overlays_json='["UART_EE_B","UART_AO_B","I2C_EE_M0_RV3028","PWM_C"]'
             cm311_dtb='meson-g12a-s905l3a-e900v22c.dtb'
           fi
 

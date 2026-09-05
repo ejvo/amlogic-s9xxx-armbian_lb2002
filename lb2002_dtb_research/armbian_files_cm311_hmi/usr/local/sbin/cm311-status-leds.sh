@@ -107,8 +107,8 @@ network_ok() {
 rtc_ok() {
     for f in /sys/class/rtc/rtc*/name; do
         [ -r "$f" ] || continue
-        grep -q 'rtc-ds1307' "$f" && return 0
-        grep -q 'ds3231' "$f" && return 0
+        grep -q 'rtc-rv3028' "$f" && return 0
+        grep -q 'rv3028' "$f" && return 0
     done
     return 1
 }
@@ -173,7 +173,7 @@ while :; do
 
     if ! rtc_ok; then
         [ "$state" = ok ] && state=warning
-        reasons="${reasons} no_ds3231_rtc"
+        reasons="${reasons} no_rv3028_rtc"
     fi
 
     if ! hmi_ok; then

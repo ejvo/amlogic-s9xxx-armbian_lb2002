@@ -9,7 +9,7 @@ index d942f2cd6..f46382d08 100644
 +
 +/* CM311-1A HMI physical profile:
 + * UART_A GPIOX_12/GPIOX_13, UART_AO_B GPIOAO_8/GPIOAO_9,
-+ * I2C_EE_M0 on GPIOC_5/GPIOC_6 for DS3231,
++ * I2C_EE_M0 on GPIOC_5/GPIOC_6 for RV-3028-C7,
 + * EE PWM candidates on GPIOX_3/GPIOX_5/GPIOX_6.
 + */
 +&{/reserved-memory} {
@@ -46,7 +46,7 @@ index d942f2cd6..f46382d08 100644
 +};
 +
 +&sd_emmc_b {
-+	/* GPIOC_5/GPIOC_6 are used by the CM311 HMI DS3231 I2C bus. */
++	/* GPIOC_5/GPIOC_6 are used by the CM311 HMI RV-3028-C7 I2C bus. */
 +	status = "disabled";
 +};
 +
@@ -73,9 +73,9 @@ index d942f2cd6..f46382d08 100644
 +	#address-cells = <1>;
 +	#size-cells = <0>;
 +
-+	ds3231: rtc@68 {
-+		compatible = "maxim,ds3231";
-+		reg = <0x68>;
++	rv3028: rtc@52 {
++		compatible = "microcrystal,rv3028";
++		reg = <0x52>;
 +	};
 +};
 +
