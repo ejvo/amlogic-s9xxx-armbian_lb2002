@@ -1,6 +1,7 @@
 #!/bin/bash
 # Called only for the mounted, disposable Trixie rootfs on a native ARM64 runner.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error file=lb2002_dtb_research/experiment_l/peripherals/packages.sh,line=$LINENO::$BASH_COMMAND failed ($?)"' ERR
 root=$1
 mountpoint -q "$root"
 [[ $(uname -m) == aarch64 && $(chroot "$root" dpkg --print-architecture) == arm64 ]]

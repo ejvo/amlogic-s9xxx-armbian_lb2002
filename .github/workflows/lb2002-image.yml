@@ -1,5 +1,7 @@
 name: LB2002 L - 2 Build Trixie image
 on:
+  push:
+    tags: ['lb2002-image-6.18.*']
   workflow_call:
     inputs:
       kernel_asset:
@@ -28,6 +30,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y device-tree-compiler kmod
           asset=$REQUESTED
+          if [[ $GITHUB_REF == refs/tags/lb2002-image-* && -z $asset ]]; then
+            asset=${GITHUB_REF_NAME#lb2002-image-}
+            asset=${asset%%-try*}.tar.gz
+          fi
           if [[ -z "$asset" ]]; then
             asset=$(gh release view kernel_lb2002 --json assets --jq '.assets | map(select(.name | test("^6[.]18[.][0-9]+-lb2002can-g[0-9a-f]{8}-r[0-9]+[.]tar[.]gz$"))) | sort_by(.createdAt) | last | .name')
           fi
@@ -41,6 +47,12 @@ jobs:
       - name: Replace kernel on verified Trixie base and check both partitions
         run: |
           set -euo pipefail
+          exec 2> >(tee "$RUNNER_TEMP/image.err" >&2)
+          report_error() {
+            echo "::error::Image step line $1 failed"
+            tail -c 1500 "$RUNNER_TEMP/image.err" | tr '\r' '\n' | tail -n 10 | sed 's/^/::error::/'
+          }
+          trap 'report_error "$LINENO"' ERR
           src="$PWD/lb2002_dtb_research/experiment_l"
           cd "$RUNNER_TEMP"
           curl -fL --retry 4 -o base.gz 'https://github.com/ophub/amlogic-s9xxx-armbian/releases/download/Armbian_trixie_arm64_server_2026.12/Armbian_27.02.0_amlogic_s905l3a_trixie_6.18.68_server_2026.12.16.img.gz'

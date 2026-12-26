@@ -1,6 +1,7 @@
 #!/bin/bash
 # Operate only on a fresh copy of the pinned USB image on the Actions runner.
-set -euo pipefail
+set -Eeuo pipefail
+trap 'echo "::error file=lb2002_dtb_research/experiment_l/image.sh,line=$LINENO::$BASH_COMMAND failed ($?)"' ERR
 src=$(cd "$(dirname "$0")" && pwd)
 bundle=$(realpath "$1")
 version=$(basename "$bundle")
