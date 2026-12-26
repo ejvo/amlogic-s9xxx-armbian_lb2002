@@ -57,7 +57,10 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fL --retry 4 -o base.gz 'https://github.com/ophub/amlogic-s9xxx-armbian/releases/download/Armbian_trixie_arm64_server_2026.12/Armbian_27.02.0_amlogic_s905l3a_trixie_6.18.68_server_2026.12.16.img.gz'
           echo '87a7fe46880cd588a4bf0e7a4e7a4354c3546b3d875e089df293a37a8c748cdd  base.gz' | sha256sum -c -
-          curl -fsSL --retry 4 -o opi.arm64 https://raw.githubusercontent.com/armbian/build/3ef176fceffe8d28fbe9b002992bfe457db4a977/packages/blobs/bt/hciattach/hciattach_opi_arm64
+          if ! curl -fsSL --retry 3 -o opi.arm64 https://raw.githubusercontent.com/armbian/build/3ef176fceffe8d28fbe9b002992bfe457db4a977/packages/blobs/bt/hciattach/hciattach_opi_arm64; then
+            curl -fsSL --retry 4 -H 'Accept: application/vnd.github.raw+json' \
+              -o opi.arm64 'https://api.github.com/repos/armbian/build/contents/packages/blobs/bt/hciattach/hciattach_opi_arm64?ref=3ef176fceffe8d28fbe9b002992bfe457db4a977'
+          fi
           python3 "$src/peripherals/prepare-bt.py" opi.arm64 hciattach
           mkdir image
           img="LB2002-L-v1.1-trixie-$VERSION-lb2002can.img"
