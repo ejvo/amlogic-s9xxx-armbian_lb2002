@@ -1,0 +1,55 @@
+name: LB2002 L - 2 Build Trixie image
+on:
+  workflow_dispatch:
+    inputs:
+      kernel_asset:
+        description: "Exact .tar.gz name from step 1 (blank selects latest verified 6.18 build)"
+        type: string
+        required: false
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v6
+      - name: Fetch and verify exact kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUESTED: ${{ inputs.kernel_asset }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y device-tree-compiler kmod
+          asset=$REQUESTED
+          if [[ -z "$asset" ]]; then
+            asset=$(gh release view kernel_lb2002 --json assets --jq '.assets | map(select(.name | test("^6[.]18[.][0-9]+-lb2002can-g[0-9a-f]{8}-r[0-9]+[.]tar[.]gz$"))) | sort_by(.createdAt) | last | .name')
+          fi
+          [[ $asset =~ ^(6\.18\.[0-9]+)-lb2002can-g[0-9a-f]{8}-r[0-9]+\.tar\.gz$ ]]
+          version=${BASH_REMATCH[1]}
+          gh release download kernel_lb2002 -p "$asset" -D "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP"
+          bash lb2002_dtb_research/experiment_l/check-kernel.sh "$RUNNER_TEMP/$version"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Kernel: $asset" >> "$GITHUB_STEP_SUMMARY"
+      - name: Replace kernel on verified Trixie base and check both partitions
+        run: |
+          set -euo pipefail
+          src="$PWD/lb2002_dtb_research/experiment_l"
+          cd "$RUNNER_TEMP"
+          curl -fL --retry 4 -o base.gz 'https://github.com/ophub/amlogic-s9xxx-armbian/releases/download/Armbian_trixie_arm64_server_2026.12/Armbian_27.02.0_amlogic_s905l3a_trixie_6.18.68_server_2026.12.16.img.gz'
+          echo '87a7fe46880cd588a4bf0e7a4e7a4354c3546b3d875e089df293a37a8c748cdd  base.gz' | sha256sum -c -
+          mkdir image
+          img="LB2002-L-trixie-$VERSION-lb2002can.img"
+          gzip -dc base.gz > "image/$img"
+          sudo bash "$src/image.sh" "$RUNNER_TEMP/$VERSION" "$RUNNER_TEMP/image/$img"
+          cd image
+          gzip -1 "$img"
+          sha256sum "$img.gz" > "$img.gz.sha256"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LB2002-L-trixie-${{ env.VERSION }}
+          path: ${{ runner.temp }}/image/*
+          compression-level: 0
+          if-no-files-found: error

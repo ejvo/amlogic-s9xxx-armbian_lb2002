@@ -1,0 +1,14 @@
+[Unit]
+Description=LB2002 UWE5621DS on SD_EMMC_B slot 1
+After=systemd-modules-load.service local-fs.target
+Before=NetworkManager.service
+ConditionPathExists=/proc/device-tree/soc/mmc@ffe05000/slot@1/wifi@1
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/lb2002-wifi
+TimeoutStartSec=90
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

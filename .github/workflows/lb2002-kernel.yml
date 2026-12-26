@@ -1,0 +1,80 @@
+name: LB2002 L - 1 Compile kernel 6.18
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+
+env:
+  TZ: Etc/UTC
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    if: ${{ github.event.repository.owner.id == github.event.sender.id }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Initialize the build environment
+        id: init
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get -y update
+          sudo apt-get -y install xfsprogs device-tree-compiler $(curl -fsSL https://ophub.org/ubuntu2404-build-armbian-depends)
+          sudo apt-get clean
+          docker info >/dev/null
+          gh --version
+
+      - name: Create virtual disk for extended storage
+        id: disk
+        run: |
+          available=$(df --block-size=1G --output=avail / | tail -1)
+          (( available > 10 ))
+          sudo truncate -s "$((available - 4))G" /root.img
+          device=$(sudo losetup --find --show /root.img)
+          sudo mkfs.xfs -f -i sparse=0 -b size=4096 "$device"
+          sudo mkdir -p /builder
+          sudo mount "$device" /builder
+          sudo chown runner:runner /builder
+          df -Th /builder
+
+      - name: Compile Ophub 6.18 with LB2002 CAN and Wi-Fi
+        uses: ophub/amlogic-s9xxx-armbian@e7e058d618882b7c783f7cdc8140ef8523e02339
+        with:
+          build_target: kernel
+          kernel_source: ophub
+          kernel_version: 6.18.y
+          kernel_auto: true
+          delete_source: true
+          kernel_package: all
+          kernel_sign: -lb2002can
+          kernel_toolchain: gcc
+          kernel_config: kernel/config_lb2002
+          kernel_patch: "false"
+          auto_patch: false
+          config_flavor: ""
+          docker_hostpath: /builder
+          docker_image: ophub/armbian-resolute:arm64
+
+      - name: Verify and publish exact kernel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out=/builder/compile-kernel/output
+          bundles=("$out"/6.18.[0-9]*.tar.gz)
+          test "${#bundles[@]}" = 1
+          mkdir /builder/check
+          tar -xzf "${bundles[0]}" -C /builder/check
+          roots=(/builder/check/6.18.*/)
+          test "${#roots[@]}" = 1
+          bash lb2002_dtb_research/experiment_l/check-kernel.sh "${roots[0]}"
+          v=$(basename "${roots[0]}")
+          asset="$v-lb2002can-g${GITHUB_SHA:0:8}-r$GITHUB_RUN_ID.tar.gz"
+          cp "${bundles[0]}" "/builder/$asset"
+          gh release view kernel_lb2002 >/dev/null || gh release create kernel_lb2002 --latest=false --title 'LB2002 L kernels' --notes 'Verified 6.18 CAN and UWE5621DS bundles'
+          gh release upload kernel_lb2002 "/builder/$asset"
+          echo "LB2002 image input: **$asset**" >> "$GITHUB_STEP_SUMMARY"
