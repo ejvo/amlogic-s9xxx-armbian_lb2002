@@ -1,6 +1,8 @@
 name: LB2002 L - 1 Compile kernel 6.18
 on:
   workflow_dispatch:
+  push:
+    tags: ['lb2002-build-v*']
 permissions:
   contents: write
 
@@ -9,6 +11,8 @@ env:
 
 jobs:
   build:
+    outputs:
+      asset: ${{ steps.publish.outputs.asset }}
     runs-on: ubuntu-24.04-arm
     if: ${{ github.event.repository.owner.id == github.event.sender.id }}
 
@@ -60,6 +64,7 @@ jobs:
           docker_image: ophub/armbian-resolute:arm64
 
       - name: Verify and publish exact kernel
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -78,3 +83,13 @@ jobs:
           gh release view kernel_lb2002 >/dev/null || gh release create kernel_lb2002 --latest=false --title 'LB2002 L kernels' --notes 'Verified 6.18 CAN and UWE5621DS bundles'
           gh release upload kernel_lb2002 "/builder/$asset"
           echo "LB2002 image input: **$asset**" >> "$GITHUB_STEP_SUMMARY"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+  image:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/lb2002-build-v')
+    needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/lb2002-image.yml
+    with:
+      kernel_asset: ${{ needs.build.outputs.asset }}

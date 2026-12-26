@@ -1,5 +1,10 @@
 name: LB2002 L - 2 Build Trixie image
 on:
+  workflow_call:
+    inputs:
+      kernel_asset:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       kernel_asset:
