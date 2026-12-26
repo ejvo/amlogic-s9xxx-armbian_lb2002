@@ -1,0 +1,14 @@
+[Unit]
+Description=LB2002 Power onboard HCI controller
+ConditionPathExists=/proc/device-tree/lb2002-keys
+Requires=lb2002-bluetooth.service
+After=lb2002-bluetooth.service
+Before=bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/lb2002/power-bt.py
+
+[Install]
+WantedBy=multi-user.target

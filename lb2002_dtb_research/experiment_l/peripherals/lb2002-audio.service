@@ -1,0 +1,12 @@
+[Unit]
+Description=LB2002 U200 HDMI, analog and S/PDIF playback
+ConditionPathExists=/proc/device-tree/lb2002-keys
+After=alsa-restore.service alsa-state.service sound.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/lb2002/audio.sh
+
+[Install]
+WantedBy=multi-user.target

@@ -40,16 +40,18 @@ jobs:
           cd "$RUNNER_TEMP"
           curl -fL --retry 4 -o base.gz 'https://github.com/ophub/amlogic-s9xxx-armbian/releases/download/Armbian_trixie_arm64_server_2026.12/Armbian_27.02.0_amlogic_s905l3a_trixie_6.18.68_server_2026.12.16.img.gz'
           echo '87a7fe46880cd588a4bf0e7a4e7a4354c3546b3d875e089df293a37a8c748cdd  base.gz' | sha256sum -c -
+          curl -fsSL --retry 4 -o opi.arm64 https://raw.githubusercontent.com/armbian/build/3ef176fceffe8d28fbe9b002992bfe457db4a977/packages/blobs/bt/hciattach/hciattach_opi_arm64
+          python3 "$src/peripherals/prepare-bt.py" opi.arm64 hciattach
           mkdir image
-          img="LB2002-L-trixie-$VERSION-lb2002can.img"
+          img="LB2002-L-v1.1-trixie-$VERSION-lb2002can.img"
           gzip -dc base.gz > "image/$img"
-          sudo bash "$src/image.sh" "$RUNNER_TEMP/$VERSION" "$RUNNER_TEMP/image/$img"
+          sudo unshare --mount --propagation private bash "$src/image.sh" "$RUNNER_TEMP/$VERSION" "$RUNNER_TEMP/image/$img" "$RUNNER_TEMP/hciattach"
           cd image
           gzip -1 "$img"
           sha256sum "$img.gz" > "$img.gz.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: LB2002-L-trixie-${{ env.VERSION }}
+          name: LB2002-L-v1.1-trixie-${{ env.VERSION }}
           path: ${{ runner.temp }}/image/*
           compression-level: 0
           if-no-files-found: error

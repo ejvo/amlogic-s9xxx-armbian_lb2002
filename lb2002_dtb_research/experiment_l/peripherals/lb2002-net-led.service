@@ -1,0 +1,12 @@
+[Unit]
+Description=LB2002 Ethernet and Wi-Fi link LED
+ConditionPathExists=/proc/device-tree/lb2002-keys
+After=systemd-udev-trigger.service
+
+[Service]
+ExecStart=/usr/local/libexec/lb2002/net-led.sh
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

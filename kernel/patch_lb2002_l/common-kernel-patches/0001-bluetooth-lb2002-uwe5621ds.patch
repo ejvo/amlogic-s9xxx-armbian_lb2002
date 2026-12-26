@@ -1,0 +1,61 @@
+--- a/net/bluetooth/hci_sync.c
++++ b/net/bluetooth/hci_sync.c
+@@ -6,6 +6,8 @@
+  * Copyright 2023 NXP
+  */
+ 
++#include <linux/module.h>
++#include <linux/of.h>
+ #include <linux/property.h>
+ 
+ #include <net/bluetooth/bluetooth.h>
+@@ -4515,9 +4517,20 @@
+ 				     HCI_CMD_TIMEOUT);
+ }
+ 
++/* Only the onboard Marlin3E virtual tty, never a USB controller. */
++MODULE_INFO(lb2002_bt, "uwe5621ds-ttyBT0-v1");
++
++static bool lb2002_marlin3e(struct hci_dev *hdev)
++{
++	return hdev->bus == HCI_UART && hdev->dev.parent &&
++	       !strcmp(dev_name(hdev->dev.parent), "ttyBT0") &&
++	       of_machine_is_compatible("ejvo,lb2002-white");
++}
++
+ static int hci_write_inquiry_mode_sync(struct hci_dev *hdev)
+ {
+ 	u8 mode;
++	int err;
+ 
+ 	if (!lmp_inq_rssi_capable(hdev) &&
+ 	    !hci_test_quirk(hdev, HCI_QUIRK_FIXUP_INQUIRY_MODE))
+@@ -4529,8 +4542,13 @@
+ 	 */
+ 	mode = lmp_ext_inq_capable(hdev) ? 0x02 : 0x01;
+ 
+-	return __hci_cmd_sync_status(hdev, HCI_OP_WRITE_INQUIRY_MODE,
+-				     sizeof(mode), &mode, HCI_CMD_TIMEOUT);
++	err = __hci_cmd_sync_status(hdev, HCI_OP_WRITE_INQUIRY_MODE,
++				    sizeof(mode), &mode, HCI_CMD_TIMEOUT);
++	if (err == -EINVAL && lb2002_marlin3e(hdev)) {
++		bt_dev_warn(hdev, "Marlin3E rejected inquiry mode, retaining default");
++		return 0;
++	}
++	return err;
+ }
+ 
+ static int hci_read_inq_rsp_tx_power_sync(struct hci_dev *hdev)
+@@ -4790,6 +4808,12 @@
+ {
+ 	struct hci_cp_write_def_link_policy cp;
+ 	u16 link_policy = 0;
++
++	/* W21.10.3 advertises 0x080f but rejects it with invalid parameters.
++	 * Retain the controller default instead of aborting power-on.
++	 */
++	if (lb2002_marlin3e(hdev))
++		return 0;
+ 
+ 	if (!(hdev->commands[5] & 0x10))
+ 		return 0;

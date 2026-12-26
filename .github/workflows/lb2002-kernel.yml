@@ -53,8 +53,8 @@ jobs:
           kernel_sign: -lb2002can
           kernel_toolchain: gcc
           kernel_config: kernel/config_lb2002
-          kernel_patch: "false"
-          auto_patch: false
+          kernel_patch: kernel/patch_lb2002_l
+          auto_patch: true
           config_flavor: ""
           docker_hostpath: /builder
           docker_image: ophub/armbian-resolute:arm64

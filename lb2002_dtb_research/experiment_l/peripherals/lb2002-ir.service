@@ -1,0 +1,12 @@
+[Unit]
+Description=LB2002 Android NEC keymaps for meson-ir
+ConditionPathExists=/proc/device-tree/lb2002-keys
+After=systemd-udev-trigger.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/lb2002/ir.sh
+
+[Install]
+WantedBy=multi-user.target

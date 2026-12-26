@@ -1,0 +1,16 @@
+[Unit]
+Description=LB2002 Marlin3E SDIO HCI attachment
+ConditionPathExists=/proc/device-tree/lb2002-keys
+Requires=lb2002-wifi.service
+After=lb2002-wifi.service
+Before=lb2002-bt-power.service
+
+[Service]
+Type=exec
+RuntimeDirectory=lb2002-bt
+RuntimeDirectoryMode=0700
+ExecStart=/usr/local/libexec/lb2002/bluetooth.sh
+Restart=no
+
+[Install]
+WantedBy=multi-user.target
